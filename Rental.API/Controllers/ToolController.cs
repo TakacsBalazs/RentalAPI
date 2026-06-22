@@ -102,5 +102,31 @@ namespace Rental.API.Controllers
             }
             return Ok(result.Data);
         }
-    }
+
+        [Authorize]
+        [HttpPost("{id}/images")]
+        public async Task<IActionResult> UploadImages([FromForm] UploadToolImagesRequest request, int id) 
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+            var result = await toolService.UploadImagesAsync(request, id, userId);
+            if (!result.IsSuccess)
+            {
+                return BadRequest(result.Errors);
+            }
+			return Ok(new { message = "Successful upload the image(s)" });
+		}
+
+        [Authorize]
+        [HttpDelete("{id}/images/{imageId}")]
+        public async Task<IActionResult> DeleteImageById(int id, int imageId)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+            var result = await toolService.DeleteImageByIdAsync(imageId, id, userId);
+            if (!result.IsSuccess)
+            {
+                return BadRequest(result.Errors);
+            }
+            return Ok(new { message = "Successful delete the image" });
+        }
+	}
 }
