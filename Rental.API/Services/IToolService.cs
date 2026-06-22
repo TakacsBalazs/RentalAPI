@@ -16,5 +16,9 @@ namespace Rental.API.Services
         Task<Result<ToolResponse>> UpdateToolAsync(UpdateToolRequest request,int id, string userId);
 
         Task<Result<IEnumerable<CalendarResponse>>> GetToolCalendarAsync(int toolId);
+
+        Task<Result> UploadImagesAsync(UploadToolImagesRequest request, int toolId, string userId);
+
+        Task<Result> DeleteImageByIdAsync(int id, int toolId, string userId);
     }
 }
