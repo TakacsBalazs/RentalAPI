@@ -12,6 +12,7 @@ using System.Text.Json.Serialization;
 using Rental.API.Middleware;
 using Rental.API.Hubs;
 using Rental.API.BackgroundServices;
+using Azure.Storage.Blobs;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -58,6 +59,7 @@ builder.Services.AddScoped<ITransactionService, TransactionService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
+builder.Services.AddScoped<IAzureBlobService, AzureBlobService>();
 
 builder.Services.AddHostedService<BookingLifecycleBackgroundService>();
 
@@ -97,6 +99,8 @@ builder.Services.AddAuthentication(options =>
 });
 
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
+
+builder.Services.AddSingleton<BlobServiceClient>(x => new BlobServiceClient(builder.Configuration.GetConnectionString("AzureBlobStorage")));
 
 var app = builder.Build();
 
