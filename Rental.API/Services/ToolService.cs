@@ -108,7 +108,7 @@ namespace Rental.API.Services
 
         public async Task<Result<ToolResponse>> GetToolByIdAsync(int id, string userId)
         {
-            var tool = await context.Tools.Include(x => x.User).FirstOrDefaultAsync(x => x.Id == id);
+            var tool = await context.Tools.Include(x => x.User).Include(x => x.ToolImages).FirstOrDefaultAsync(x => x.Id == id);
             if(tool == null)
             {
                 return Result<ToolResponse>.Failure("Invalid id!");
@@ -130,6 +130,7 @@ namespace Rental.API.Services
                 DailyPrice = tool.DailyPrice,
                 SecurityDeposit = tool.SecurityDeposit,
                 AvailableUntil = tool.AvailableUntil,
+                Images = tool.ToolImages.Select(x => azureBlobService.GetProtectedUrl($"tool-{tool.Id}", x.BlobName)).ToList(),
                 User = new UserDto
                 {
                     Id = tool.User.Id,
