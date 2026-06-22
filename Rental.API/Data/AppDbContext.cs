@@ -21,6 +21,7 @@ namespace Rental.API.Data
         public DbSet<Transaction> Transactions { get; set; }
         public DbSet<Notification> Notifications { get; set; }
         public DbSet<RefreshToken> RefreshTokens { get; set; }
+        public DbSet<ToolImage> ToolImages { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -166,6 +167,14 @@ namespace Rental.API.Data
                 entity.Ignore(x => x.IsActive);
 
                 entity.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            });
+
+            builder.Entity<ToolImage>(entity => 
+            {
+                entity.Property(x => x.BlobName).IsRequired();
+                entity.Property(x => x.ToolId).IsRequired();
+
+                entity.HasOne(x => x.Tool).WithMany(x => x.ToolImages).HasForeignKey(x => x.ToolId).OnDelete(DeleteBehavior.Cascade);
             });
         }
 
