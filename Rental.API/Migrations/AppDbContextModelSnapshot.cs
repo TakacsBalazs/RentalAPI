@@ -459,6 +459,28 @@ namespace Rental.API.Migrations
                     b.ToTable("Tools");
                 });
 
+            modelBuilder.Entity("Rental.API.Models.ToolImage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BlobName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("ToolId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ToolId");
+
+                    b.ToTable("ToolImages");
+                });
+
             modelBuilder.Entity("Rental.API.Models.ToolUnavailability", b =>
                 {
                     b.Property<int>("Id")
@@ -781,6 +803,17 @@ namespace Rental.API.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Rental.API.Models.ToolImage", b =>
+                {
+                    b.HasOne("Rental.API.Models.Tool", "Tool")
+                        .WithMany()
+                        .HasForeignKey("ToolId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Tool");
                 });
 
             modelBuilder.Entity("Rental.API.Models.ToolUnavailability", b =>
