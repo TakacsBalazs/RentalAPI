@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using Rental.API.Common;
 using Rental.API.Data;
 using Rental.API.Extensions;
@@ -15,11 +16,13 @@ namespace Rental.API.Services
     {
         private readonly AppDbContext context;
         private readonly IServiceProvider serviceProvider;
+        private readonly IAzureBlobService azureBlobService;
 
-        public ToolService(AppDbContext context, IServiceProvider serviceProvider)
+        public ToolService(AppDbContext context, IServiceProvider serviceProvider, IAzureBlobService azureBlobService)
         {
             this.context = context;
             this.serviceProvider = serviceProvider;
+            this.azureBlobService = azureBlobService;
         }
 
         public async Task<Result<ToolResponse>> CreateToolAsync(CreateToolRequest request, string userId)
@@ -211,5 +214,93 @@ namespace Rental.API.Services
             var calendar = bookings.Concat(unavailabilities).OrderBy(x => x.StartDate).ToList();
             return Result<IEnumerable<CalendarResponse>>.Success(calendar);
         }
-    }
+
+        public async Task<Result> UploadImagesAsync(UploadToolImagesRequest request, int toolId, string userId)
+        {
+            var tool = await context.Tools.FindAsync(toolId);
+            if (tool == null)
+            {
+                return Result.Failure("Invalid Tool Id!");
+            }
+
+            if (tool.UserId != userId) 
+            {
+                return Result.Failure("Do not have permission to upload image(s)!");
+            }
+
+            var imagesCount = await context.ToolImages.CountAsync(x => x.ToolId == toolId);
+
+            if (imagesCount + request.Files.Count > 4)
+            {
+                return Result.Failure("Only 4 images available for a tool!");
+            }
+
+			var allowedTypes = new List<string>() { "image/jpeg", "image/png" };
+            List<string> errors = new List<string>();
+			foreach (var image in request.Files)
+			{
+				if (!allowedTypes.Contains(image.ContentType))
+				{
+					errors.Add($"{image.FileName} is not JPG or PNG file!");
+				}
+
+				if (image.Length > 2 * 1024 * 1024)
+				{
+					errors.Add($"{image.FileName} is more than 2 MB!");
+				}
+			}
+
+
+			if (errors.Any())
+			{
+				return Result.Failure(errors);
+			}
+
+			foreach (var image in request.Files)
+            {
+                using var stream = image.OpenReadStream();
+
+                var blobName = await azureBlobService.UploadAsync(stream, image.FileName, $"tool-{toolId}", image.ContentType);
+
+                var toolImage = new ToolImage
+                {
+                    BlobName = blobName.Data!,
+                    ToolId = toolId
+                };
+
+                context.ToolImages.Add(toolImage);
+            }
+
+            await context.SaveChangesAsync();
+
+            return Result.Success();
+        }
+
+        public async Task<Result> DeleteImageByIdAsync(int id, int toolId, string userId)
+        {
+            var toolImage = await context.ToolImages.Include(x => x.Tool).FirstOrDefaultAsync(x => x.Id == id);
+            if (toolImage == null) 
+            {
+                return Result.Failure("Invalid Tool Image Id!");
+            }
+
+            if (toolImage.Tool.UserId != userId)
+            {
+                return Result.Failure("Do not have permission to remove this image!");
+            }
+
+            if (toolImage.ToolId != toolId)
+            {
+                return Result.Failure("The image does not belong to this tool!");
+            }
+
+            await azureBlobService.DeleteAsync($"tool-{toolImage.ToolId}", toolImage.BlobName);
+
+            context.ToolImages.Remove(toolImage);
+
+            await context.SaveChangesAsync();
+
+            return Result.Success();
+        }
+	}
 }
