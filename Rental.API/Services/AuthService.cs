@@ -21,13 +21,15 @@ namespace Rental.API.Services
         private readonly ITokenService tokenService;
         private readonly IServiceProvider serviceProvider;
         private readonly AppDbContext context;
+        private readonly IEmailVerificationService emailVerificationService;
 
-        public AuthService(UserManager<User> userManager, ITokenService tokenService, IServiceProvider serviceProvider, AppDbContext context)
+        public AuthService(UserManager<User> userManager, ITokenService tokenService, IServiceProvider serviceProvider, AppDbContext context, IEmailVerificationService emailVerificationService)
         {
             this.userManager = userManager;
             this.tokenService = tokenService;
             this.serviceProvider = serviceProvider;
             this.context = context;
+            this.emailVerificationService = emailVerificationService;
         }
 
         public async Task<Result> RegisterAsync(CreateUserRequest request)
@@ -51,6 +53,8 @@ namespace Rental.API.Services
                 var errors = result.Errors.Select(x => x.Description).ToList();
                 return Result.Failure(errors);
             }
+
+            await emailVerificationService.SendVerificationAsync(user.Id);
 
             return Result.Success();
         }
