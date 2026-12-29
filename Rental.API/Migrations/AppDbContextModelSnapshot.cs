@@ -264,6 +264,31 @@ namespace Rental.API.Migrations
                     b.ToTable("Conversations");
                 });
 
+            modelBuilder.Entity("Rental.API.Models.EmailVerification", b =>
+                {
+                    b.Property<string>("Token")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Token");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("EmailVerifications");
+                });
+
             modelBuilder.Entity("Rental.API.Models.Message", b =>
                 {
                     b.Property<int>("Id")
@@ -734,6 +759,17 @@ namespace Rental.API.Migrations
                     b.Navigation("User2");
                 });
 
+            modelBuilder.Entity("Rental.API.Models.EmailVerification", b =>
+                {
+                    b.HasOne("Rental.API.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Rental.API.Models.Message", b =>
                 {
                     b.HasOne("Rental.API.Models.Conversation", "Conversation")
@@ -808,7 +844,7 @@ namespace Rental.API.Migrations
             modelBuilder.Entity("Rental.API.Models.ToolImage", b =>
                 {
                     b.HasOne("Rental.API.Models.Tool", "Tool")
-                        .WithMany()
+                        .WithMany("ToolImages")
                         .HasForeignKey("ToolId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -853,6 +889,8 @@ namespace Rental.API.Migrations
             modelBuilder.Entity("Rental.API.Models.Tool", b =>
                 {
                     b.Navigation("Bookings");
+
+                    b.Navigation("ToolImages");
 
                     b.Navigation("ToolUnavailabilities");
                 });
