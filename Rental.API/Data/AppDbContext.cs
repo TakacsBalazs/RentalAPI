@@ -22,6 +22,7 @@ namespace Rental.API.Data
         public DbSet<Notification> Notifications { get; set; }
         public DbSet<RefreshToken> RefreshTokens { get; set; }
         public DbSet<ToolImage> ToolImages { get; set; }
+        public DbSet<EmailVerification> EmailVerifications { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -175,6 +176,19 @@ namespace Rental.API.Data
                 entity.Property(x => x.ToolId).IsRequired();
 
                 entity.HasOne(x => x.Tool).WithMany(x => x.ToolImages).HasForeignKey(x => x.ToolId).OnDelete(DeleteBehavior.Cascade);
+            });
+
+            builder.Entity<EmailVerification>(entity =>
+            {
+                entity.Property(x => x.Token).IsRequired();
+                entity.Property(x => x.UserId).IsRequired();
+                entity.Property(x => x.CreatedAt).IsRequired();
+                entity.Property(x => x.ExpiresAt).IsRequired();
+                entity.Property(x => x.UsedAt).IsRequired(false);
+
+                entity.HasKey(x => x.Token);
+                entity.HasIndex(x => x.UserId);
+                entity.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
             });
         }
 
