@@ -13,6 +13,7 @@ using Rental.API.Middleware;
 using Rental.API.Hubs;
 using Rental.API.BackgroundServices;
 using Azure.Storage.Blobs;
+using Rental.API.Services.Email;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -60,6 +61,7 @@ builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IAzureBlobService, AzureBlobService>();
+builder.Services.AddScoped<IEmailVerificationService, EmailVerificationService>();
 
 builder.Services.AddHostedService<BookingLifecycleBackgroundService>();
 
@@ -97,6 +99,10 @@ builder.Services.AddAuthentication(options =>
         }
     };
 });
+
+builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp"));
+
+builder.Services.AddScoped<IEmailSender, MailKitEmailSender>();
 
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 
